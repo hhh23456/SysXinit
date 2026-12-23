@@ -1,0 +1,10 @@
+#!/bin/sh
+# TUX-Type: oneshot
+# 对应 systemd 的 hostname 设置。
+case "$1" in
+    stop) exit 0 ;;
+esac
+if [ -s /etc/hostname ]; then
+    hostname "$(cat /etc/hostname)" 2>/dev/null
+fi
+exit 0

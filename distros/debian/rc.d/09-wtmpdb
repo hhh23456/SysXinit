@@ -1,0 +1,12 @@
+#!/bin/sh
+# TUX-Type: oneshot
+# TUX-Start-Timeout: 20s
+# TUX-After: 01-tmpfiles
+#
+# 对应 wtmpdb-update-boot.service：往 /var/log/wtmp.db 记一条 boot，
+# 否则 `last reboot` 里看不到这次启动。
+case "$1" in
+    stop) exit 0 ;;
+esac
+[ -x /usr/bin/wtmpdb ] && /usr/bin/wtmpdb boot
+exit 0

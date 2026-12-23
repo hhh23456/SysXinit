@@ -1,0 +1,30 @@
+# sysXinit — the TuxLinux init system.
+#
+# The name: sysvinit's "V" is the Roman numeral 5. Ours is X — 10.
+[workspace]
+resolver = "2"
+members = [
+    "crates/sysXinit-core",
+    "crates/sysxinit",
+    "crates/initctl",
+    "crates/sysxinit-shutdown",
+]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+authors = ["TuxLinux"]
+repository = "https://github.com/TuxLinux/sysxinit"
+
+[workspace.dependencies]
+sysXinit-core = { path = "crates/sysXinit-core" }
+libc = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,0 +1,13 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Requires: 35-cups
+# TUX-After: 28-avahi
+#
+# 对应 cups-browsed.service：靠 avahi 发现网络打印机，所以在 avahi 之后。
+case "$1" in
+    stop)
+        pkill -x cups-browsed 2>/dev/null
+        exit 0
+        ;;
+esac
+exec /usr/sbin/cups-browsed

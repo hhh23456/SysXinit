@@ -1,0 +1,20 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Requires: 20-dbus
+#
+# 对应 cups.service（原本是 cups.socket 激活 + Type=notify，这里直接常驻）：
+#   -l 监听网络（cupsd.conf 里 Listen 生效），-f 前台运行。
+case "$1" in
+    stop)
+        pkill -x cupsd 2>/dev/null
+        exit 0
+        ;;
+esac
+mkdir -p /run/cups /var/spool/cups/tmp
+# 等系统总线就绪：cupsd 起来时才注册 org.cups.cupsd，抢在总线前面会永远不注册。
+i=0
+while [ ! -S /run/dbus/system_bus_socket ] && [ "$i" -lt 150 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+exec /usr/sbin/cupsd -l -f

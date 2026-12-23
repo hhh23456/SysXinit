@@ -1,0 +1,21 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Requires: 20-dbus
+#
+# 对应 low-memory-monitor.service（ConditionPathExists=/proc/pressure）。
+# GNOME/Plasma 靠它的 D-Bus 信号做内存紧张时的降级。
+# 注意它在两样东西齐全前会直接退出：/proc/pressure 是内核在早期才建好的，
+# 系统总线也要先起来；所以两样都等一下，别让它在开机前 0.2 秒就自杀。
+case "$1" in
+    stop)
+        pkill -x low-memory-monitor 2>/dev/null
+        exit 0
+        ;;
+esac
+i=0
+while { [ ! -e /proc/pressure/memory ] || [ ! -S /run/dbus/system_bus_socket ]; } && [ "$i" -lt 200 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+[ -e /proc/pressure/memory ] || exit 0
+exec /usr/libexec/low-memory-monitor

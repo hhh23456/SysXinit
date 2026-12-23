@@ -1,0 +1,18 @@
+#!/bin/sh
+# TUX-Restart: always
+# TUX-Daemonise: no
+#
+# agetty 退出就代表这次登录结束。会话里可能留下 gnome-keyring 之类的 pam 守护进程，
+# 它们绝不能被当成"agetty 还在跑"（那样 tty1 就再也不会有新的 getty 了）。
+#
+# 对应 getty@tty1。logind API 由 elogind 提供（25-elogind）；
+# 这里只启动文本控制台，需要图形会话时再额外启动显示管理器。
+case "$1" in
+    stop)
+        pkill -x agetty 2>/dev/null
+        exit 0
+        ;;
+esac
+# 防御：控制台若被留在 raw 模式（例如 plymouth），login 会读不了密码
+stty -F /dev/tty1 sane 2>/dev/null
+exec /usr/sbin/agetty --noreset --noclear tty1 linux

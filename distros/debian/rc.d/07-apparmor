@@ -1,0 +1,16 @@
+#!/bin/sh
+# TUX-Type: oneshot
+# TUX-Start-Timeout: 30s
+#
+# 对应 apparmor.service。没有 systemd 时把 profile 一次性灌进内核即可；
+# 内核没开 apparmor 就直接跳过（Deiban 默认按内核参数决定）。
+case "$1" in
+    stop) exit 0 ;;
+esac
+[ -d /sys/kernel/security/apparmor ] || exit 0
+if [ -x /lib/apparmor/apparmor.systemd ]; then
+    /lib/apparmor/apparmor.systemd reload
+elif [ -x /etc/init.d/apparmor ]; then
+    /etc/init.d/apparmor start
+fi
+exit 0

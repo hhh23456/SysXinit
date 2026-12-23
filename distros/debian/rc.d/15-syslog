@@ -1,0 +1,15 @@
+#!/bin/sh
+# TUX-Restart: always
+#
+# 没有 syslog 守护进程时，glibc 的 syslog() 会退回到 /dev/console：
+#   * 守护进程的日志会把 getty 的登录提示冲得七零八落；
+#   * pam/login/udev 的报错也留不下来（排查登录问题全靠它）。
+# busybox syslogd 够用且没有额外依赖。
+case "$1" in
+    # busybox 以 -n 前台运行，它自己就是被 init 监督的那个进程，
+    # init 收拾整棵树时会直接 SIGTERM 到它，不需要额外动作。
+    stop) exit 0 ;;
+esac
+# 上一次启动可能留下了失效的 socket
+[ -e /dev/log ] && [ ! -S /dev/log ] && rm -f /dev/log
+exec /usr/bin/busybox syslogd -n -O /var/log/syslog -s 512

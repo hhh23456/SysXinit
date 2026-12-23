@@ -1,0 +1,18 @@
+#!/bin/sh
+# TUX-Restart: always
+# TUX-Restart-Delay: 200ms
+#
+# 对应 qemu-guest-agent.service。移植期它就是我的调试通道：
+# 只要它起来，我就能从宿主机读写这台虚机。
+case "$1" in
+    stop) exit 0 ;;
+esac
+# 等 virtio-serial 的端口节点出现（由 udev 创建），否则 qemu-ga 一起来就退，
+# 反复重启会触发防抖放弃，移植期就没有调试通道了。
+port=/dev/virtio-ports/org.qemu.guest_agent.0
+i=0
+while [ ! -e "$port" ] && [ "$i" -lt 200 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+exec /usr/sbin/qemu-ga

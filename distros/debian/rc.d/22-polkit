@@ -1,0 +1,20 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Requires: 20-dbus
+# TUX-Exec: polkitd
+#
+# 对应 polkit.service（Type=dbus）。systemd 下由 dbus 按需激活，
+# 这里没有 dbus 守护进程之外的服务管理器，所以直接拉起并常驻。
+# polkitd 自己会从 root 降权到 polkitd 用户，不要再套 setpriv。
+case "$1" in
+    stop)
+        pkill -x polkitd 2>/dev/null
+        exit 0
+        ;;
+esac
+i=0
+while [ ! -S /run/dbus/system_bus_socket ] && [ "$i" -lt 150 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+exec /usr/lib/polkit-1/polkitd --no-debug

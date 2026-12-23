@@ -1,0 +1,20 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Requires: 20-dbus
+# TUX-After: 11-udev-trigger
+#
+# 对应 NetworkManager.service（Type=dbus 在这里按 simple 处理）。
+case "$1" in
+    stop)
+        pkill -x NetworkManager 2>/dev/null
+        exit 0
+        ;;
+esac
+mkdir -p /run/NetworkManager
+# 等 dbus 的系统总线就绪，否则 NM 起来就去见上帝了
+i=0
+while [ ! -S /run/dbus/system_bus_socket ] && [ "$i" -lt 150 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+exec /usr/sbin/NetworkManager --no-daemon

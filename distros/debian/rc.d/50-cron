@@ -1,0 +1,8 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Type: simple
+case "$1" in
+    stop) exit 0 ;;
+esac
+[ -r /etc/default/cron ] && . /etc/default/cron
+exec /usr/sbin/cron -f ${EXTRA_OPTS:-}

@@ -1,0 +1,18 @@
+#!/bin/sh
+# TUX-Type: oneshot
+# TUX-Start-Timeout: 30s
+#
+# 对应 systemd-sysctl.service：按 sysctl.d(5) 的顺序应用
+# /usr/lib/sysctl.d、/run/sysctl.d、/etc/sysctl.d 和 /etc/sysctl.conf。
+# 少了这一步，内核会停在默认值；例如 net.ipv4.ping_group_range 的默认值
+# 是 "1 0"，普通用户执行 ping 时会退回去开 SOCK_RAW 然后 EPERM。
+case "$1" in
+    stop) exit 0 ;;
+esac
+if command -v sysctl >/dev/null 2>&1; then
+    # -e 忽略本机不存在的 sysctl 键；个别键只读时也不该阻断启动。
+    sysctl -e --system >/dev/null 2>&1 || true
+else
+    echo "warning: sysctl not found, skipping /etc/sysctl.d" >&2
+fi
+exit 0

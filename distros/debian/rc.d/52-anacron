@@ -1,0 +1,13 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Requires: 50-cron
+#
+# 对应 anacron.service / anacron.timer：机器不 7x24 开着时，
+# 用 anacron 补跑 /etc/cron.daily|weekly|monthly。-d 前台，-q 只报错。
+case "$1" in
+    stop)
+        pkill -x anacron 2>/dev/null
+        exit 0
+        ;;
+esac
+exec /usr/sbin/anacron -d -q

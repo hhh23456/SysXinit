@@ -1,0 +1,15 @@
+[package]
+name = "sysXinit-core"
+description = "Shared core library for sysXinit (config, ordering, mounts, process, control protocol)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+name = "sysxinit_core"
+path = "src/lib.rs"
+
+[dependencies]
+libc.workspace = true

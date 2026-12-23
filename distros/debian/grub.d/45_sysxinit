@@ -1,0 +1,30 @@
+#!/bin/sh
+# Boot the same kernel with sysxinit (Rust) as PID 1.
+#
+# This entry is deliberately NOT the default: the normal systemd entry stays
+# first in the menu, so a plain reboot always comes back to a known-good system.
+set -e
+
+kern=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -V | tail -1)
+[ -n "$kern" ] || exit 0
+kboot=$(basename "$kern")
+kver=${kboot#vmlinuz-}
+initrd="/boot/initrd.img-${kver}"
+[ -f "$initrd" ] || exit 0
+
+uuid="${GRUB_DEVICE_UUID}"
+[ -n "$uuid" ] || uuid=$(findmnt -no UUID / 2>/dev/null)
+
+cat <<GRUB
+menuentry 'Debian GNU/Linux (sysxinit — Rust init)' --class debian --class gnu-linux --id sysxinit {
+	load_video
+	insmod gzio
+	insmod part_gpt
+	insmod ext2
+	search --no-floppy --fs-uuid --set=root ${uuid}
+	echo	'Loading Linux ${kver} with sysxinit ...'
+	linux	/boot/${kboot} root=UUID=${uuid} ro quiet console=tty0 console=ttyS0,115200 init=/usr/local/sbin/sysxinit sysxinit.log=/var/log/sysxinit.log
+	echo	'Loading initial ramdisk ...'
+	initrd	${initrd}
+}
+GRUB

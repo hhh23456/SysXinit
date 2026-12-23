@@ -1,0 +1,13 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Requires: 22-polkit
+# TUX-Exec: ModemManager
+#
+# 对应 ModemManager.service（Type=dbus，Requires=polkit）。
+case "$1" in
+    stop)
+        pkill -x ModemManager 2>/dev/null
+        exit 0
+        ;;
+esac
+exec /usr/sbin/ModemManager

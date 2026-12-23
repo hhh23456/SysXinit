@@ -1,0 +1,30 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Requires: 20-dbus
+# TUX-After: 11-udev-trigger
+# TUX-Exec: elogind
+#
+# 对应 elogind.service / /etc/init.d/elogind。
+#
+# elogind 是 logind 的独立实现：在 sysxinit 下由它接管
+# org.freedesktop.login1，负责 seat/session、/run/user/$UID、
+# pam_elogind 会话注册。systemd-logind 只能在 systemd 作为 PID 1
+# 时运行，这里绝对不要同时启动它。
+#
+# -D 让 elogind 自己 daemonize 并写 /run/elogind.pid；TUX-Exec
+# 让 init 在脚本退出后仍能认出 elogind 守护进程。
+case "$1" in
+    stop)
+        pkill -x elogind-daemon 2>/dev/null
+        exit 0
+        ;;
+esac
+rm -f /run/elogind.pid
+# 20-dbus 是 simple 服务，fork 返回不代表 socket 已就绪；elogind 连不上
+# 系统总线会直接退出。等 socket 出现再启动。
+i=0
+while [ ! -S /run/dbus/system_bus_socket ] && [ "$i" -lt 150 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+exec /usr/libexec/elogind -D

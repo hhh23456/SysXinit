@@ -1,0 +1,17 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Requires: 20-dbus
+#
+# 对应 switcheroo-control.service：让桌面知道该用独显还是核显。
+case "$1" in
+    stop)
+        pkill -x switcheroo-control 2>/dev/null
+        exit 0
+        ;;
+esac
+i=0
+while [ ! -S /run/dbus/system_bus_socket ] && [ "$i" -lt 150 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+exec /usr/libexec/switcheroo-control

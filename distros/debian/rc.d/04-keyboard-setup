@@ -1,0 +1,11 @@
+#!/bin/sh
+# TUX-Type: oneshot
+# TUX-Start-Timeout: 20s
+#
+# 对应 keyboard-setup.service（sysinit 阶段）。setupcon 就是纯脚本，不依赖 systemd。
+case "$1" in
+    stop) exit 0 ;;
+esac
+[ -x /bin/setupcon ] || exit 0
+[ -x /lib/console-setup/keyboard-setup.sh ] && /lib/console-setup/keyboard-setup.sh
+exit 0

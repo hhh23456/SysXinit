@@ -1,0 +1,20 @@
+#!/bin/sh
+# TUX-Type: oneshot
+# TUX-Requires: 10-udev
+# TUX-Start-Timeout: 90s
+#
+# 对应 systemd-udev-trigger.service + udev-settle：重放已有设备事件。
+case "$1" in
+    stop) exit 0 ;;
+esac
+i=0
+while [ "$i" -lt 100 ]; do
+    /usr/bin/udevadm settle --timeout=1 >/dev/null 2>&1 && break
+    sleep 0.1
+    i=$((i + 1))
+done
+pgrep -x systemd-udevd >/dev/null 2>&1 || echo "warning: udevd is not running" >&2
+/usr/bin/udevadm trigger --type=subsystems --action=add >/dev/null 2>&1
+/usr/bin/udevadm trigger --type=devices --action=add >/dev/null 2>&1
+/usr/bin/udevadm settle --timeout=90 >/dev/null 2>&1
+exit 0

@@ -1,0 +1,21 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Type: forking
+# TUX-Exec: fake-daemon
+#
+# 守护化服务的写法示例（对应 /etc/rc.d/00-udev 那类脚本）：
+#   - 脚本启动守护进程后自己退出；
+#   - init 会发现"脚本退了但进程树还在"，继续把它当作 running；
+#   - TUX-Exec 让 init 在 cgroup 不可用时也能认出这个守护进程。
+
+case "$1" in
+    stop)
+        pkill -x fake-daemon 2>/dev/null
+        exit 0
+        ;;
+esac
+
+# 这里的 /usr/sbin/fake-daemon 换成真正的守护进程，例如
+#   /lib/systemd/systemd-udevd --daemon --resolve-names=early
+setsid /usr/sbin/fake-daemon --daemon &
+exit 0

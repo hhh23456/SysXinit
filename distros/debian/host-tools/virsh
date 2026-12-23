@@ -1,0 +1,8 @@
+#!/bin/sh
+# virsh wrapper: give libvirt a writable runtime dir that links to the running
+# session daemon (the sandbox makes /run/user/1000 read-only).
+export XDG_RUNTIME_DIR=/tmp/xdg
+mkdir -p /tmp/xdg/libvirt
+ln -sf /run/user/1000/libvirt/virtqemud-sock /tmp/xdg/libvirt/virtqemud-sock 2>/dev/null
+ln -sf /run/user/1000/libvirt/virtqemud-admin-sock /tmp/xdg/libvirt/virtqemud-admin-sock 2>/dev/null
+exec virsh -c qemu:///session "$@"

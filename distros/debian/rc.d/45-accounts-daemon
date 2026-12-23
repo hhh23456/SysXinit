@@ -1,0 +1,18 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Requires: 20-dbus
+#
+# 对应 accounts-daemon.service（graphical.target 拉起的四个之一）。
+# 桌面里的用户账户面板/头像、以及 polkit 的账户查询都靠它。
+case "$1" in
+    stop)
+        pkill -x accounts-daemon 2>/dev/null
+        exit 0
+        ;;
+esac
+i=0
+while [ ! -S /run/dbus/system_bus_socket ] && [ "$i" -lt 150 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+exec /usr/libexec/accounts-daemon

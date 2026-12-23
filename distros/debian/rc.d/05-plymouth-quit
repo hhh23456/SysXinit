@@ -1,0 +1,26 @@
+#!/bin/sh
+# TUX-Type: oneshot
+# TUX-Start-Timeout: 15s
+#
+# plymouthd 是 initramfs 启动并一直留在内存里的守护进程：它把 fd 挂在 /dev/ttyN 上，
+# 并使 tty 保持 raw 模式（-icanon -echo -isig）。systemd 有 plymouth-quit.service
+# 负责收尾；没有这一步，getty 拿到的就是 raw tty —— login 读密码时"敲一个字符就返回"，
+# 于是不管密码对不对都报 unix_chkpwd: password check failed / Login incorrect。
+case "$1" in
+    stop) exit 0 ;;
+esac
+
+# plymouth 客户端在 boot 会话里可能永远等不到回应，必须带超时
+if command -v plymouth >/dev/null 2>&1; then
+    timeout 3 plymouth --quit >/dev/null 2>&1
+fi
+pkill -TERM -x plymouthd 2>/dev/null
+sleep 0.3
+pkill -KILL -x plymouthd 2>/dev/null
+
+# 活动 VT 切回文本控制台，termios 恢复 cooked 模式
+timeout 3 chvt 1 >/dev/null 2>&1
+for tty in /dev/tty1 /dev/console; do
+    [ -c "$tty" ] && stty -F "$tty" sane 2>/dev/null
+done
+exit 0

@@ -1,0 +1,16 @@
+[package]
+name = "sysxinit-shutdown"
+description = "sysXinit shutdown / reboot / halt tool"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "sysxinit-shutdown"
+path = "src/main.rs"
+
+[dependencies]
+sysXinit-core.workspace = true
+libc.workspace = true

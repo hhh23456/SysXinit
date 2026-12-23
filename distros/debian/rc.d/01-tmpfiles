@@ -1,0 +1,15 @@
+#!/bin/sh
+# TUX-Type: oneshot
+# TUX-Start-Timeout: 30s
+#
+# 没有 systemd，/run 下那些运行时目录得自己造。systemd-tmpfiles 本身不依赖
+# systemd 在跑，直接用它；再补几个它不一定覆盖的目录。
+case "$1" in
+    stop) exit 0 ;;
+esac
+/usr/bin/systemd-tmpfiles --create 2>/dev/null
+mkdir -p /run/udev /run/dbus /run/NetworkManager /run/wpa_supplicant /run/systemd
+chgrp netdev /run/wpa_supplicant 2>/dev/null
+chown messagebus:messagebus /run/dbus 2>/dev/null
+chmod 0775 /run/wpa_supplicant 2>/dev/null
+exit 0

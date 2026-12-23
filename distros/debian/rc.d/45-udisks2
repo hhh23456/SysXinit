@@ -1,0 +1,17 @@
+#!/bin/sh
+# TUX-Restart: on-failure
+# TUX-Requires: 20-dbus
+#
+# 对应 udisks2.service：桌面里挂载 U 盘、看磁盘信息全靠它。
+case "$1" in
+    stop)
+        pkill -x udisksd 2>/dev/null
+        exit 0
+        ;;
+esac
+i=0
+while [ ! -S /run/dbus/system_bus_socket ] && [ "$i" -lt 150 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+exec /usr/libexec/udisks2/udisksd
