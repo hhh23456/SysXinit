@@ -44,11 +44,11 @@ systemd 包已经卸掉，`/sbin/init` 现在指向 sysvinit-core；正常启动
 |---------|-------|
 | `ExecStart=` | 脚本里的 `exec`（去掉 `--systemd-*` 这类 systemd 专有参数） |
 | `ExecStop=` | `stop)` 分支 |
-| `Type=simple/forking/oneshot/notify` | `TUX-Type:`（`notify` 按 `simple` 处理，因为没有 sd_notify 对端） |
-| `Restart=always/on-failure` | `TUX-Restart:` |
+| `Type=simple/forking/oneshot/notify` | `Type:`（`notify` 按 `simple` 处理，因为没有 sd_notify 对端） |
+| `Restart=always/on-failure` | `Restart:` |
 | `User=/Group=` | `setpriv`（但 `dbus-daemon --system` 会自己降权，**不能**再套 setpriv） |
-| `After=/Requires=` | `TUX-After:` / `TUX-Requires:` |
-| 守护化的进程（`--daemon`、`setsid`） | `TUX-Exec:` 让 init 认出它 |
+| `After=/Requires=` | `After:` / `Requires:` |
+| 守护化的进程（`--daemon`、`setsid`） | `Exec:` 让 init 认出它 |
 | `systemd-logind` | `25-elogind`（elogind 提供同一套 logind D-Bus API） |
 | `systemd-sysctl` | `03-sysctl`（`sysctl -e --system`，按 sysctl.d(5) 顺序应用） |
 | `display-manager.service`（→ `sddm.service`） | `55-sddm` |
@@ -74,7 +74,7 @@ systemd 被替换后，**图形登录**是最后一块拼图：之前只能手�
 
 `55-sddm` 的三个前提，缺一个就会失败：
 
-1. `TUX-Requires: 25-elogind` —— sddm 要通过 `org.freedesktop.login1` 抢 seat、切 VT；
+1. `Requires: 25-elogind` —— sddm 要通过 `org.freedesktop.login1` 抢 seat、切 VT；
 2. 系统总线必须就绪 —— greeter 与 pam 会话都走 D-Bus；
 3. `/var/lib/sddm`、`/run/sddm` 的属主是 `sddm` —— systemd 下由 unit 的
    `StateDirectory=`/`RuntimeDirectory=` 建，这里脚本自己 `mkdir` + `chown`。
@@ -244,12 +244,12 @@ grep -E '^(passwd|group|shadow|gshadow):' /etc/nsswitch.conf
 
 `distros/debian/rc.d/25-elogind`：
 
-- `TUX-Requires: 20-dbus`，并且脚本里显式等待 `/run/dbus/system_bus_socket`：
+- `Requires: 20-dbus`，并且脚本里显式等待 `/run/dbus/system_bus_socket`：
   20-dbus 是 simple 服务，fork 返回不代表 socket 已就绪，elogind 抢跑会直接退出；
-- `TUX-Exec: elogind`：elogind 的进程名是 `elogind-daemon`，但 `/proc/<pid>/exe`
-  是 `/usr/libexec/elogind`，`TUX-Exec` 用可执行文件路径匹配；
+- `Exec: elogind`：elogind 的进程名是 `elogind-daemon`，但 `/proc/<pid>/exe`
+  是 `/usr/libexec/elogind`，`Exec` 用可执行文件路径匹配；
 - elogind 会把自己移到根 cgroup（`CGroup=/`），所以 supervisor 在
-  cgroup/session 都为空时必须回退到 `TUX-Exec` 查找（已修，见下）；
+  cgroup/session 都为空时必须回退到 `Exec` 查找（已修，见下）；
 - `stop)` 用 `pkill -x elogind-daemon`。
 
 ## 没能移植的部分
@@ -294,11 +294,11 @@ grep -E '^(passwd|group|shadow|gshadow):' /etc/nsswitch.conf
 | 6 | `--dry-run` 会把启动日志清空 | 它读到了内核参数 `sysxinit.log=`，于是打开了同一个文件并 truncate | dry-run 不再碰任何文件 |
 | 7 | dbus 起不来：`Failed to bind socket ... Permission denied` | `dbus-daemon --system` 会按 `system.conf` 自己降权，再套 `setpriv` 反而没权限 | 直接以 root 启动，让 dbus 自己降权 |
 | 8 | qemu-guest-agent 反复重启直到放弃 | virtio 端口节点还没被 udev 建出来 | 脚本里等 `/dev/virtio-ports/...` 出现再 exec |
-| 9 | 注销一次之后 tty1 再也没有登录提示 | 会话残留被“守护化”启发式误认为 agetty 还在 | `TUX-Daemonise: no`：主进程退出即结束，先清残留再重启 |
-| 10 | 改了 `TUX-*` 指令 `initctl reload` 不生效 | reload 原先只加载**新增**服务 | reload 现在也会重新解析已有服务（保留运行时状态） |
+| 9 | 注销一次之后 tty1 再也没有登录提示 | 会话残留被“守护化”启发式误认为 agetty 还在 | `Daemonise: no`：主进程退出即结束，先清残留再重启 |
+| 10 | 改了 `*` 指令 `initctl reload` 不生效 | reload 原先只加载**新增**服务 | reload 现在也会重新解析已有服务（保留运行时状态） |
 | 11 | elogind 首次启动 `Failed to connect to system bus` | `20-dbus` fork 后 socket 尚未就绪 | `25-elogind` 等待 `/run/dbus/system_bus_socket` |
-| 12 | elogind 明明在跑，`initctl status` 却显示 `exited` | elogind 把自己移到根 cgroup，cgroup 为空时旧逻辑直接判定死亡 | cgroup/session 都为空时回退到 `TUX-Exec` 查找 |
+| 12 | elogind 明明在跑，`initctl status` 却显示 `exited` | elogind 把自己移到根 cgroup，cgroup 为空时旧逻辑直接判定死亡 | cgroup/session 都为空时回退到 `Exec` 查找 |
 | 13 | 普通用户 `ping` 报 `missing cap_net_raw+p capability or setuid`，root 正常 | systemd 被移除后 `systemd-sysctl.service` 也没了，`net.ipv4.ping_group_range` 停在默认 `1 0`；`iputils-ping` 的 .deb 不带 file capability | 新增 `03-sysctl` 执行 `sysctl -e --system`，让 `50-default.conf` 生效 |
-| 14 | `22-polkit` 状态是"重试 5 次后放弃"，可 `polkitd` 明明在跑 | polkitd/ModemManager 抢不到 D-Bus 名就**退出 0**，init 以为服务正常结束 | 两个脚本都加 `TUX-Exec:`，让 init 按可执行文件名认出守护进程（同 `10-udev`） |
+| 14 | `22-polkit` 状态是"重试 5 次后放弃"，可 `polkitd` 明明在跑 | polkitd/ModemManager 抢不到 D-Bus 名就**退出 0**，init 以为服务正常结束 | 两个脚本都加 `Exec:`，让 init 按可执行文件名认出守护进程（同 `10-udev`） |
 | 15 | 开机后 `35-cups` 在跑但 `lpstat` 连不上，`47-low-memory-monitor` 直接退出 0 | 两个都是 `Type=dbus`，起来时系统总线 socket 还没建好；`/proc/pressure` 也是早期才出现 | 脚本里等 `/run/dbus/system_bus_socket` 和 `/proc/pressure/memory` 各最多 15–20 秒 |
-| 16 | 移植完发现系统里有两个 sddm、两个 Xorg | 之前手工 `sudo sddm` 起的那个和 rc.d 拉起的同时存在 | 先 `pkill sddm` 清掉手工实例，再由 init 统一托管（`TUX-Restart: always`） |
+| 16 | 移植完发现系统里有两个 sddm、两个 Xorg | 之前手工 `sudo sddm` 起的那个和 rc.d 拉起的同时存在 | 先 `pkill sddm` 清掉手工实例，再由 init 统一托管（`Restart: always`） |

@@ -127,14 +127,9 @@ fn main() -> ExitCode {
         }
         "version" => {
             println!("sysXinit version {}", sysxinit_core::VERSION);
-            match std::fs::read_to_string("/usr/share/tux.txt") {
-                Ok(text) => print!("{text}"),
-                Err(_) => {
-                    if live {
-                        if let Ok(r) = control::request(&cli.socket, "version") {
-                            println!("{}", r.text());
-                        }
-                    }
+            if live {
+                if let Ok(r) = control::request(&cli.socket, "version") {
+                    println!("{}", r.text());
                 }
             }
             ExitCode::SUCCESS

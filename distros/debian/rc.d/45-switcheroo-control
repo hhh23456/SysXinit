@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Requires: 20-dbus
+# Restart: on-failure
+# Requires: 20-dbus
 #
 # 对应 switcheroo-control.service：让桌面知道该用独显还是核显。
 case "$1" in

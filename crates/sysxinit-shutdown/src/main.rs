@@ -6,8 +6,8 @@
 //!
 //! Improvements:
 //!
-//! * the action is respected end to end — the C++ `SystemTuxD` always called
-//!   `reboot(RB_POWER_OFF)`, so the old `tux-shutdown -r` powered the box *off*;
+//! * the action is respected end to end — the C++ implementation always called
+//!   `reboot(RB_POWER_OFF)`, so a "reboot" request powered the box *off*;
 //! * the control socket (`/run/sysxinit/control.sock`) is used when the
 //!   daemon is up, so no signal guessing is needed;
 //! * `-c` actually kills the scheduled timer instead of only deleting its pid
@@ -268,14 +268,7 @@ fn our_init_running() -> bool {
     match std::fs::read_to_string("/proc/1/comm") {
         Ok(name) => matches!(
             name.trim(),
-            "sysXinit"
-                | "sysxinit"
-                | "systuXinit"
-                | "systuxinit"
-                | "systemtuxd"
-                | "SystemTuxD"
-                | "tuxinit"
-                | "init"
+            "sysXinit" | "sysxinit" | "init"
         ),
         Err(_) => false,
     }

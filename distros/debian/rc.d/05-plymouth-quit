@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Type: oneshot
-# TUX-Start-Timeout: 15s
+# Type: oneshot
+# Start-Timeout: 15s
 #
 # plymouthd 是 initramfs 启动并一直留在内存里的守护进程：它把 fd 挂在 /dev/ttyN 上，
 # 并使 tty 保持 raw 模式（-icanon -echo -isig）。systemd 有 plymouth-quit.service

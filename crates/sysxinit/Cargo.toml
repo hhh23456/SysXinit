@@ -1,6 +1,6 @@
 [package]
 name = "sysxinit"
-description = "sysXinit — the TuxLinux init system (PID 1)"
+description = "sysXinit — a Linux init system (PID 1)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

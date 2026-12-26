@@ -1,7 +1,7 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Requires: 22-polkit
-# TUX-Exec: ModemManager
+# Restart: on-failure
+# Requires: 22-polkit
+# Exec: ModemManager
 #
 # 对应 ModemManager.service（Type=dbus，Requires=polkit）。
 case "$1" in

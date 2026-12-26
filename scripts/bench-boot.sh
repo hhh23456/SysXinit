@@ -1,10 +1,10 @@
 #!/bin/sh
 # Measure boot time for a service set that mirrors the real /etc/rc.d.
 #
-#   legacy  : `--serial --serial-delay 1s` reproduces the C++ SystemTuxD exactly
+#   legacy  : `--serial --serial-delay 1s` reproduces the original C++ init exactly
 #             (it slept one second after every fork)
 #   staged  : the default — parallel inside one numeric-prefix stage
-#   parallel: every unit at once, only TUX-Requires/After/Before are honoured
+#   parallel: every unit at once, only Requires/After/Before are honoured
 #
 # Usage: scripts/bench-boot.sh [services] [path-to-sysxinit]
 
@@ -16,7 +16,7 @@ BIN=${2:-target/release/sysxinit}
 [ -x "$BIN" ] || { echo "build first (make)" >&2; exit 1; }
 BIN=$(readlink -f "$BIN")
 
-# Names taken from a typical TuxLinux installation.
+# Names taken from a typical Debian installation.
 NAMES="00-udev 01-hostname 02-getty-tty1 03-systemd-logind 08-dbus
        10-NetworkManager 11-iwd 12-dhcpcd 13-systemd-resolved 20-shell
        30-greeter 40-user-session"

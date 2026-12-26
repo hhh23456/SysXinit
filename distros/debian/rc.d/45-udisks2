@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Requires: 20-dbus
+# Restart: on-failure
+# Requires: 20-dbus
 #
 # 对应 udisks2.service：桌面里挂载 U 盘、看磁盘信息全靠它。
 case "$1" in

@@ -117,11 +117,11 @@ numbers run in parallel. Directives go in comments:
 
 ```sh
 #!/bin/sh
-# TUX-Restart: on-failure      # always | on-failure | never
-# TUX-Type: simple             # simple | forking | oneshot | notify
-# TUX-Requires: 20-dbus        # start after this unit is ready
-# TUX-After: 11-udev-trigger
-# TUX-Exec: some-daemon        # how to recognise a daemonised child
+# Restart: on-failure      # always | on-failure | never
+# Type: simple             # simple | forking | oneshot | notify
+# Requires: 20-dbus        # start after this unit is ready
+# After: 11-udev-trigger
+# Exec: some-daemon        # how to recognise a daemonised child
 case "$1" in
     stop) pkill -x some-daemon; exit 0 ;;
 esac
@@ -134,17 +134,17 @@ Mapping from the usual unit keys:
 |---------|------|
 | `ExecStart=` | `exec ...` (or the commands in the script) |
 | `ExecStop=` | the `stop)` branch |
-| `Type=simple` / `forking` / `oneshot` / `notify` | `TUX-Type:` (`notify` → `simple`) |
-| `Restart=always` / `on-failure` | `TUX-Restart:` |
-| `Environment=` | `TUX-Environment: K=V` |
+| `Type=simple` / `forking` / `oneshot` / `notify` | `Type:` (`notify` → `simple`) |
+| `Restart=always` / `on-failure` | `Restart:` |
+| `Environment=` | `Environment: K=V` |
 | `User=` / `Group=` | `exec setpriv --reuid=... --regid=... --clear-groups ...` |
-| `After=` / `Requires=` / `Wants=` | `TUX-After:` / `TUX-Requires:` |
+| `After=` / `Requires=` / `Wants=` | `After:` / `Requires:` |
 
 Drop `--systemd-*` flags from `ExecStart` (dbus, NM): those ask for systemd
 socket activation, which does not exist here.
 
 For a daemon that moves itself out of the service cgroup/session (elogind does
-this), declare `TUX-Exec:`; the supervisor falls back to it when both cgroup and
+this), declare `Exec:`; the supervisor falls back to it when both cgroup and
 session are empty.
 
 ## Console login
@@ -157,7 +157,7 @@ raw mode — that is what `05-plymouth-quit` prevents:
 plymouth --quit; pkill plymouthd; stty -F /dev/tty1 sane
 ```
 
-`40-getty-tty1` sets `TUX-Daemonise: no`: when agetty exits the getty is over,
+`40-getty-tty1` sets `Daemonise: no`: when agetty exits the getty is over,
 so leftovers from the pam session are cleaned up and a fresh agetty is started.
 
 Daemon logs (including pam/login errors) go to `/var/log/syslog` (busybox

@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Requires: 20-dbus
+# Restart: on-failure
+# Requires: 20-dbus
 #
 # 对应 cups.service（原本是 cups.socket 激活 + Type=notify，这里直接常驻）：
 #   -l 监听网络（cupsd.conf 里 Listen 生效），-f 前台运行。

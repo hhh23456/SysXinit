@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Requires: 20-dbus
+# Restart: on-failure
+# Requires: 20-dbus
 #
 # 对应 avahi-daemon.service + avahi-daemon.socket。没有 socket 激活，
 # 所以直接起守护进程（-s 把日志交给 syslog，前台运行交给 init 托管）。

@@ -1,8 +1,8 @@
 #!/bin/sh
-# TUX-Restart: always
-# TUX-Requires: 25-elogind
-# TUX-After: 45-udisks2 45-accounts-daemon
-# TUX-Exec: sddm
+# Restart: always
+# Requires: 25-elogind
+# After: 45-udisks2 45-accounts-daemon
+# Exec: sddm
 #
 # 对应 sddm.service（也就是 display-manager.service 指向的那个）。
 #

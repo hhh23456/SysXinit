@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Type: oneshot
-# TUX-Start-Timeout: 20s
+# Type: oneshot
+# Start-Timeout: 20s
 #
 # 对应 console-setup.service：套用 /etc/default/console-setup 的字体与键表。
 # 放在 getty 之前，否则 tty1 会先用默认字体起来。

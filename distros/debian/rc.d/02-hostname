@@ -1,5 +1,5 @@
 #!/bin/sh
-# TUX-Type: oneshot
+# Type: oneshot
 # 对应 systemd 的 hostname 设置。
 case "$1" in
     stop) exit 0 ;;

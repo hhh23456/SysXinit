@@ -6,7 +6,7 @@
 #     cargo build            # all three binaries, debug   -> target/debug/
 #     cargo build --release  # all three binaries, release -> target/release/
 #
-# It exists only because packaging/scripts around the old C++ SystemTuxD call
+# It exists because packaging/scripts around the old C++ implementation call
 # `make` and `make install` with PREFIX/SBINDIR/BINDIR/DESTDIR, and those keep
 # working unchanged.
 #

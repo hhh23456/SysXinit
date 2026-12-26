@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Max-Restarts: 3
+# Restart: on-failure
+# Max-Restarts: 3
 #
 # 对应 ssh.service，并补上 sshd-keygen.service 的活：主机密钥缺失时现生成。
 case "$1" in

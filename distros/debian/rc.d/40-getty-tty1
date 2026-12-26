@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Restart: always
-# TUX-Daemonise: no
+# Restart: always
+# Daemonise: no
 #
 # agetty 退出就代表这次登录结束。会话里可能留下 gnome-keyring 之类的 pam 守护进程，
 # 它们绝不能被当成"agetty 还在跑"（那样 tty1 就再也不会有新的 getty 了）。

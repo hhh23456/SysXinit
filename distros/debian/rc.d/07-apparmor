@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Type: oneshot
-# TUX-Start-Timeout: 30s
+# Type: oneshot
+# Start-Timeout: 30s
 #
 # 对应 apparmor.service。没有 systemd 时把 profile 一次性灌进内核即可；
 # 内核没开 apparmor 就直接跳过（Deiban 默认按内核参数决定）。

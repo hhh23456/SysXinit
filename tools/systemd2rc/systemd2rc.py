@@ -4,7 +4,7 @@
 设计取向：
   * 纯文本处理，不要求（也绝不接触）一个正在运行的 systemd；
   * 默认只转「这台机器上启用过」的单元，读 */systemd/system/*.target.wants/；
-  * 生成的脚本带 TUX-* 指令，直接丢进 /etc/rc.d 即可；
+  * 生成的脚本带 * 指令，直接丢进 /etc/rc.d 即可；
   * 拿不准的东西进报告，不悄悄生成一个起不来的脚本。
 
     systemd2rc.py --dry-run                 # 看计划
@@ -130,8 +130,8 @@ BAND_MIN_WIDTH = {
 #:
 #:   exec / exec_args / drop_args   覆盖或修正命令行
 #:   rename     生成文件名（默认取单元名去掉 .service）
-#:   tux_exec   声明 TUX-Exec，让 init 认得守护化后的进程
-#:   type/restart/daemonise/start_timeout   覆盖同名 TUX 指令
+#:   exec_match   声明 Exec，让 init 认得守护化后的进程
+#:   type/restart/daemonise/start_timeout   覆盖同名指令
 #:   pre        exec 之前要跑的 shell 片段（建目录、等设备、自检）
 #:   wait_dbus  自动等 /run/dbus/system_bus_socket
 #:   self_drop  进程自己降权，不能套 setpriv
@@ -142,9 +142,9 @@ QUIRKS = {
     "systemd-udevd.service": dict(
         rename="udev", band="sysinit", restart="always",
         exec=["/usr/lib/systemd/systemd-udevd", "--daemon", "--resolve-names=early"],
-        tux_exec="systemd-udevd", stop_name="systemd-udevd",
+        exec_match="systemd-udevd", stop_name="systemd-udevd",
         pre=["mkdir -p /run/udev /dev/.udev"],
-        notes=["udevd 用 --daemon 自己 setsid，靠 TUX-Exec 继续跟踪。"]),
+        notes=["udevd 用 --daemon 自己 setsid，靠 Exec 继续跟踪。"]),
     "systemd-udev-trigger.service": dict(
         rename="udev-trigger", band="sysinit",
         pre=['i=0',
@@ -173,16 +173,16 @@ QUIRKS = {
         notes=["dbus-daemon --system 按 system.conf 自己降权，不要再套 setpriv；",
                "也不能带 --systemd-activation（那是 systemd 的 socket 激活）。"]),
     "elogind.service": dict(
-        exec=["/usr/libexec/elogind", "-D"], tux_exec="elogind",
+        exec=["/usr/libexec/elogind", "-D"], exec_match="elogind",
         wait_dbus=True, stop_name="elogind-daemon",
         notes=["elogind 接管 org.freedesktop.login1；绝对不要同时起 systemd-logind。"]),
     "NetworkManager.service": dict(
         exec_args=["--no-daemon"], wait_dbus=True,
         stop_name="NetworkManager", restart="on-failure"),
     "ModemManager.service": dict(
-        wait_dbus=True, tux_exec="ModemManager", stop_name="ModemManager"),
+        wait_dbus=True, exec_match="ModemManager", stop_name="ModemManager"),
     "polkit.service": dict(
-        rename="polkit", wait_dbus=True, tux_exec="polkitd", stop_name="polkitd",
+        rename="polkit", wait_dbus=True, exec_match="polkitd", stop_name="polkitd",
         notes=["polkitd 自己从 root 降权，不要再套 setpriv。"]),
     "accounts-daemon.service": dict(wait_dbus=True),
     "power-profiles-daemon.service": dict(wait_dbus=True),
@@ -228,7 +228,7 @@ QUIRKS = {
     "getty@.service": dict(
         type="simple", daemonise="no", restart="always", stop_name="agetty",
         exec=["/sbin/agetty", "-L", "38400", "%I", "linux"],
-        notes=["TUX-Daemonise: no —— agetty 退出就是这次登录结束，要 init 重新拉起。"]),
+        notes=["Daemonise: no —— agetty 退出就是这次登录结束，要 init 重新拉起。"]),
     "smartmontools.service": dict(
         notes=["原 unit 有 ConditionVirtualization=no：虚机里不跑，脚本里自行判断。"]),
 }
@@ -536,12 +536,24 @@ class Skip(Exception):
         super().__init__(reason)
 
 
-DIRECTIVE_RE = re.compile(r"(TUX-[A-Za-z-]+)\s*[:=]", re.IGNORECASE)
+# 指令名（不带前缀）。注释行若以这些名字加 `:` / `=` 开头，会被 init 当成真指令解析，
+# 所以生成注释时要改写成人话。
+KNOWN_DIRECTIVES = (
+    "Restart", "Type", "Requires", "After", "Before", "Environment", "Args",
+    "Exec", "Start-Timeout", "Restart-Delay", "Max-Restarts", "Daemonise",
+    "Daemonize", "Setsid", "Watchdog-Sec", "Pid-File", "Description",
+    "Documentation",
+)
+DIRECTIVE_RE = re.compile(
+    r"^(\s*#\s*)(%s)(\s*[:=])"
+    % "|".join(sorted(KNOWN_DIRECTIVES, key=len, reverse=True)),
+    re.IGNORECASE | re.MULTILINE,
+)
 
 
 def sanitize_comment(line: str) -> str:
-    """注释里出现 `TUX-Foo: bar` 会被 init 当成真指令解析，这里改写成人话。"""
-    return DIRECTIVE_RE.sub(lambda m: m.group(1) + " 设为", line)
+    """把以指令名开头的注释行改写成人话，避免被 init 当成指令。"""
+    return DIRECTIVE_RE.sub(lambda m: m.group(1) + m.group(2) + " 设为 ", line)
 
 
 class RcScript:
@@ -554,9 +566,9 @@ class RcScript:
         self.name = name
         self.band = DEFAULT_BAND
         self.number = None
-        self.tux_type = "simple"
+        self.svc_type = "simple"
         self.restart = None
-        self.header: list[str] = []     # "# TUX-..." 指令行
+        self.header: list[str] = []     # "# ..." 指令行
         self.leading: list[str] = []    # 头部普通注释
         self.body: list[str] = []       # stop 分支之后的正文
         self.stop_cmds: list[str] = []
@@ -671,7 +683,7 @@ class Converter:
                     if not os.path.exists(self.units.resolve(argv[0])):
                         script.warn("%s 的可执行文件 %s 在目标里不存在（包没装？）"
                                     % (directive, argv[0]))
-        script.tux_type = quirk.get("type") or self._map_type(script, unit)
+        script.svc_type = quirk.get("type") or self._map_type(script, unit)
         script.restart = quirk.get("restart") or self._map_restart(script, unit)
 
         # ---- 头部注释 ----
@@ -684,7 +696,7 @@ class Converter:
         if unit.path.startswith(self.units.resolve("/etc")):
             script.leading.append("# 注意：这是 /etc 下的覆盖版本，不是发行版原件")
 
-        # ---- TUX 指令 ----
+        # ---- 指令 ----
         self._emit_directives(script, unit, quirk)
         self._emit_body(script, unit, quirk)
         self._emit_stop(script, unit, quirk)
@@ -709,19 +721,19 @@ class Converter:
     # -- 头部指令 --------------------------------------------------------
     def _emit_directives(self, script: RcScript, unit: Unit, quirk: dict):
         if script.restart:
-            script.header.append("# TUX-Restart: %s" % script.restart)
+            script.header.append("# Restart: %s" % script.restart)
 
-        tux_type = script.tux_type
-        if tux_type and tux_type != "simple":
-            script.header.append("# TUX-Type: %s" % tux_type)
+        svc_type = script.svc_type
+        if svc_type and svc_type != "simple":
+            script.header.append("# Type: %s" % svc_type)
         if quirk.get("daemonise") == "no":
-            script.header.append("# TUX-Daemonise: no")
-        if quirk.get("tux_exec"):
-            script.header.append("# TUX-Exec: %s" % quirk["tux_exec"])
+            script.header.append("# Daemonise: no")
+        if quirk.get("exec_match"):
+            script.header.append("# Exec: %s" % quirk["exec_match"])
 
         timeout = quirk.get("start_timeout") or self._map_timeout(unit)
         if timeout:
-            script.header.append("# TUX-Start-Timeout: %s" % timeout)
+            script.header.append("# Start-Timeout: %s" % timeout)
 
         env = unit.get_all("Service", "Environment")
         if env:
@@ -729,7 +741,7 @@ class Converter:
             for value in env:
                 pairs.extend(split_words(value))
             if pairs:
-                script.header.append("# TUX-Environment: %s" % " ".join(pairs))
+                script.header.append("# Environment: %s" % " ".join(pairs))
 
     def _map_restart(self, script, unit) -> str | None:
         value = (unit.get("Service", "Restart") or "").strip().lower()
@@ -772,7 +784,7 @@ class Converter:
     # -- 正文 ------------------------------------------------------------
     def _emit_body(self, script: RcScript, unit: Unit, quirk: dict):
         body: list[str] = []
-        tux_type = script.tux_type
+        svc_type = script.svc_type
 
         # 1) Condition* → 守卫
         for key, value in unit.sections.get("Unit", []):
@@ -848,8 +860,8 @@ class Converter:
 
         if "exec" in quirk:
             cmd = with_extra(list(quirk["exec"]))
-            body.append(self._wrap(cmd, unit, quirk, False, final=(tux_type != "oneshot")))
-        elif tux_type == "oneshot":
+            body.append(self._wrap(cmd, unit, quirk, False, final=(svc_type != "oneshot")))
+        elif svc_type == "oneshot":
             for value in execs:
                 argv, ignore = parse_exec(value, unit, self.instance)
                 if not argv:
@@ -859,7 +871,7 @@ class Converter:
                 body.append(self._wrap(cmd, unit, quirk, ignore))
         else:
             if len(execs) > 1:
-                script.warn("Type=%s 却有多条 ExecStart，只用最后一条" % tux_type)
+                script.warn("Type=%s 却有多条 ExecStart，只用最后一条" % svc_type)
             value = execs[-1] if execs else ""
             argv, ignore = parse_exec(value, unit, self.instance)
             if not argv:
@@ -957,7 +969,7 @@ class Converter:
 
     # -- stop 分支 -------------------------------------------------------
     def _emit_stop(self, script: RcScript, unit: Unit, quirk: dict):
-        tux_type = script.tux_type
+        svc_type = script.svc_type
         cmds: list[str] = []
 
         stop_name = quirk.get("stop_name")
@@ -968,7 +980,7 @@ class Converter:
                 argv, _ = parse_exec(execs[-1], unit, self.instance)
             if argv:
                 stop_name = os.path.basename(argv[0])[:15]
-        if stop_name and tux_type != "oneshot":
+        if stop_name and svc_type != "oneshot":
             cmds.append("pkill -x %s 2>/dev/null" % stop_name)
 
         for value in unit.get_all("Service", "ExecStop"):
@@ -979,7 +991,7 @@ class Converter:
             if argv:
                 cmds.append(" ".join(shlex.quote(a) for a in argv) + (" || true" if ignore else ""))
 
-        if not cmds and tux_type == "oneshot":
+        if not cmds and svc_type == "oneshot":
             cmds.append(":")
         script.stop_cmds = cmds
 
@@ -1073,8 +1085,8 @@ def resolve_conflicts(scripts: list[RcScript]) -> tuple[list[RcScript], list[tup
 def resolve_deps(scripts: list[RcScript], available: set[str]):
     by_unit = {s.unit.name: s for s in scripts}
     for s in scripts:
-        for attr, directive in (("deps_requires", "TUX-Requires"),
-                                ("deps_after", "TUX-After")):
+        for attr, directive in (("deps_requires", "Requires"),
+                                ("deps_after", "After")):
             names = []
             for dep in getattr(s, attr):
                 dep = ALIAS_REDIRECT.get(dep, dep)

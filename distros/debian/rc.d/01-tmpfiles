@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Type: oneshot
-# TUX-Start-Timeout: 30s
+# Type: oneshot
+# Start-Timeout: 30s
 #
 # 没有 systemd，/run 下那些运行时目录得自己造。systemd-tmpfiles 本身不依赖
 # systemd 在跑，直接用它；再补几个它不一定覆盖的目录。

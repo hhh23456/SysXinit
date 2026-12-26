@@ -36,14 +36,14 @@ systemd 的启用状态就是「搜索路径里存在 `*.target.wants/*.service`
 | systemd | rc.d |
 |---------|------|
 | `Type=simple/exec` | 不写（默认 `simple`） |
-| `Type=oneshot`（含 `RemainAfterExit=yes`） | `TUX-Type: oneshot` |
-| `Type=forking` | `TUX-Type: forking` |
+| `Type=oneshot`（含 `RemainAfterExit=yes`） | `Type: oneshot` |
+| `Type=forking` | `Type: forking` |
 | `Type=notify` / `notify-reload` / `dbus` | 按 `simple` 处理 + 报告警告 |
-| `Restart=always` / `on-failure` / `on-abort` | `TUX-Restart:`（`on-abort` 降级为 `on-failure`） |
-| `TimeoutStartSec=` | `TUX-Start-Timeout:` |
-| `After=` / `Wants=` | `TUX-After:`（只保留不晚于自己的依赖） |
-| `Requires=` / `BindsTo=` | `TUX-Requires:` |
-| `Environment=` | `TUX-Environment:` |
+| `Restart=always` / `on-failure` / `on-abort` | `Restart:`（`on-abort` 降级为 `on-failure`） |
+| `TimeoutStartSec=` | `Start-Timeout:` |
+| `After=` / `Wants=` | `After:`（只保留不晚于自己的依赖） |
+| `Requires=` / `BindsTo=` | `Requires:` |
+| `Environment=` | `Environment:` |
 | `EnvironmentFile=` | 脚本里 `. <文件>`（`-` 前缀表示可选，会加 `[ -e ] &&` 判断） |
 | `User=` / `Group=` | `setpriv --reuid=… --clear-groups`（自己降权的进程除外） |
 | `ExecStop=` | `stop)` 分支；用 `$MAINPID` 的降级为 `pkill` |
@@ -96,17 +96,17 @@ systemd 的启用状态就是「搜索路径里存在 `*.target.wants/*.service`
 | unit | 为什么要特殊处理 |
 |------|------------------|
 | `dbus.service` | 去掉 `--systemd-activation`；自己建 `/run/dbus`、清残留；**不能**套 `setpriv`（`dbus-daemon` 按 `system.conf` 自己降权） |
-| `systemd-udevd.service` | `--daemon` 会 setsid 逃出 session，要 `TUX-Exec: systemd-udevd` 才能被跟踪 |
+| `systemd-udevd.service` | `--daemon` 会 setsid 逃出 session，要 `Exec: systemd-udevd` 才能被跟踪 |
 | `systemd-udev-trigger.service` | 原本靠 `.socket` 激活；改成先等 `udevd` 起来再 `udevadm trigger` |
-| `polkit` / `ModemManager` | 抢不到 D-Bus 名会**退出 0**，init 会误判"正常结束"，必须 `TUX-Exec:` |
+| `polkit` / `ModemManager` | 抢不到 D-Bus 名会**退出 0**，init 会误判"正常结束"，必须 `Exec:` |
 | `low-memory-monitor` | `/proc/pressure` 是内核早期才建好的，要等它出现 |
 | `avahi` / `bluetooth` / `sshd` / `cupsd` | 分别要 `-s` / `-n` / `-D` / `-l -f` 才会留在前台 |
 | `cups` / `avahi` / `polkit` | 都是 `Type=dbus`：起来时系统总线可能还没就绪，脚本里显式等 socket |
-| `getty@` | `TUX-Daemonise: no`：agetty 退出就是这次登录结束，要 init 重新拉起 |
-| `sddm` | `TUX-Restart: always` + 硬依赖 elogind + 建 `StateDirectory` |
+| `getty@` | `Daemonise: no`：agetty 退出就是这次登录结束，要 init 重新拉起 |
+| `sddm` | `Restart: always` + 硬依赖 elogind + 建 `StateDirectory` |
 
 新增一个坑就往表里加一条，不用改逻辑。表项支持：
-`exec / exec_args / drop_args / rename / tux_exec / type / restart / daemonise /
+`exec / exec_args / drop_args / rename / exec_match / type / restart / daemonise /
 start_timeout / pre / wait_dbus / self_drop / stop_name / band / require / notes`。
 
 ---
@@ -149,7 +149,7 @@ python3 -m unittest discover -s tools/systemd2rc/tests -v
 ```
 
 覆盖：unit 解析（重复键/续行/空值语义）、`Exec*` 前缀与 `%` 说明符、`OnCalendar`→cron、
-端到端生成（`TUX-*` 指令、`setpriv`、`ExecStop`、依赖顺序）、masked/缺 `ExecStart` 的跳过、
+端到端生成（`*` 指令、`setpriv`、`ExecStop`、依赖顺序）、masked/缺 `ExecStart` 的跳过、
 NM 与 ifupdown 的冲突收敛。
 
 ## 已知边界

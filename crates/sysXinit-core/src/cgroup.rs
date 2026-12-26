@@ -208,7 +208,7 @@ pub fn parse_pids(text: &str) -> Vec<libc::pid_t> {
     out
 }
 
-/// Read a pid file (`/run/foo.pid`) — used by `TUX-Pid-File`.
+/// Read a pid file (`/run/foo.pid`) — used by `Pid-File`.
 pub fn read_pid_file(path: &Path) -> Option<libc::pid_t> {
     let text = fs::read_to_string(path).ok()?;
     text.split_whitespace().next()?.parse().ok()
@@ -219,7 +219,7 @@ mod tests {
     use super::*;
 
     fn fake_root(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("tux-cgroup-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sysx-cgroup-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir

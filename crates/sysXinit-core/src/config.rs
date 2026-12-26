@@ -1,4 +1,4 @@
-//! Service discovery and `TUX-*` directive parsing.
+//! Service discovery and directive parsing.
 //!
 //! Services are plain executable scripts in `/etc/rc.d`, exactly like the C++
 //! implementation. Metadata is carried in comment lines so the scripts stay
@@ -6,17 +6,17 @@
 //!
 //! ```sh
 //! #!/bin/sh
-//! # TUX-Restart: on-failure
-//! # TUX-Type: notify
-//! # TUX-Requires: 08-dbus
-//! # TUX-Before: 20-greeter
-//! # TUX-Environment: LANG=C.UTF-8
+//! # Restart: on-failure
+//! # Type: notify
+//! # Requires: 08-dbus
+//! # Before: 20-greeter
+//! # Environment: LANG=C.UTF-8
 //! ```
 //!
 //! Parsing is deliberately forgiving: `:` or `=`, any capitalisation, and
-//! spaces around the separator are all accepted. The old C++ parser only
-//! understood the exact `TUX-Restart:` spelling, which silently ignored lines
-//! like `#TUX-Restart = Failed` found in real systems.
+//! spaces around the separator are all accepted. The legacy `TUX-` prefix
+//! (`# TUX-Restart: on-failure`) is still understood so scripts written for
+//! earlier releases keep working; it is deprecated and may be dropped later.
 
 use std::collections::BTreeMap;
 use std::env;
@@ -70,7 +70,7 @@ pub enum ServiceType {
     Forking,
     /// Runs to completion; the next stage waits for it.
     Oneshot,
-    /// The service sends `READY=1` on `$TUX_NOTIFY_SOCKET`.
+    /// The service sends `READY=1` on `$NOTIFY_SOCKET`.
     Notify,
 }
 
@@ -192,13 +192,13 @@ impl Service {
                     Some(r) => self.restart = r,
                     None => self
                         .warnings
-                        .push(format!("unknown TUX-Restart value {value:?}, using never")),
+                        .push(format!("unknown Restart value {value:?}, using never")),
                 },
                 "TYPE" => match ServiceType::parse(&value) {
                     Some(t) => self.kind = t,
                     None => self
                         .warnings
-                        .push(format!("unknown TUX-Type value {value:?}, using simple")),
+                        .push(format!("unknown Type value {value:?}, using simple")),
                 },
                 "REQUIRES" | "WANTS" => self.requires.extend(split_names(&value)),
                 "AFTER" => self.after.extend(split_names(&value)),
@@ -211,7 +211,7 @@ impl Service {
                             }
                             _ => self
                                 .warnings
-                                .push(format!("ignoring malformed TUX-Environment {item:?}")),
+                                .push(format!("ignoring malformed Environment {item:?}")),
                         }
                     }
                 }
@@ -221,33 +221,33 @@ impl Service {
                     Some(d) => self.start_timeout = d,
                     None => self
                         .warnings
-                        .push(format!("ignoring malformed TUX-Start-Timeout {value:?}")),
+                        .push(format!("ignoring malformed Start-Timeout {value:?}")),
                 },
                 "RESTART-DELAY" => match parse_duration(&value) {
                     Some(d) => self.restart_delay = d,
                     None => self
                         .warnings
-                        .push(format!("ignoring malformed TUX-Restart-Delay {value:?}")),
+                        .push(format!("ignoring malformed Restart-Delay {value:?}")),
                 },
                 "MAX-RESTARTS" => match value.parse::<u32>() {
                     Ok(n) => self.max_restarts = n,
                     Err(_) => self
                         .warnings
-                        .push(format!("ignoring malformed TUX-Max-Restarts {value:?}")),
+                        .push(format!("ignoring malformed Max-Restarts {value:?}")),
                 },
                 "DAEMONISE" | "DAEMONIZE" => match value.to_ascii_lowercase().as_str() {
                     "no" | "false" | "0" => self.daemonise = false,
                     "yes" | "true" | "1" => self.daemonise = true,
                     _ => self
                         .warnings
-                        .push(format!("ignoring malformed TUX-Daemonise {value:?}")),
+                        .push(format!("ignoring malformed Daemonise {value:?}")),
                 },
                 "SETSID" => match value.to_ascii_lowercase().as_str() {
                     "no" | "false" | "0" => self.setsid = false,
                     "yes" | "true" | "1" => self.setsid = true,
                     _ => self
                         .warnings
-                        .push(format!("ignoring malformed TUX-Setsid {value:?}")),
+                        .push(format!("ignoring malformed Setsid {value:?}")),
                 },
                 // Understood but intentionally ignored (documentation only).
                 "DESCRIPTION" | "DOCUMENTATION" => {}
@@ -293,7 +293,7 @@ pub fn parse_duration(value: &str) -> Option<Duration> {
 
 /// Drop a trailing `# ...` note from a directive value.
 ///
-/// `# TUX-Type: notify   # wait for READY=1` is a natural way to document a
+/// `# Type: notify   # wait for READY=1` is a natural way to document a
 /// directive, but the note must not become part of the value. A `#` that is
 /// glued to the previous word (`FOO=a#b`) is kept.
 fn strip_inline_comment(value: &str) -> String {
@@ -306,9 +306,11 @@ fn strip_inline_comment(value: &str) -> String {
     value.to_string()
 }
 
-/// Extract `(KEY, VALUE)` pairs from leading comment lines.
+/// Extract `(KEY, VALUE)` pairs from comment lines.
 ///
-/// Keys are uppercased and stripped of the `TUX-` prefix.
+/// A directive is a comment line of the form `# Key: value` (or `Key = value`);
+/// keys are uppercased. The legacy `TUX-` prefix is stripped, so both
+/// `# Restart: always` and `# TUX-Restart: always` yield `RESTART`.
 pub fn parse_directives(content: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for line in content.lines().take(MAX_SCAN_LINES) {
@@ -317,17 +319,8 @@ pub fn parse_directives(content: &str) -> Vec<(String, String)> {
             continue;
         };
         let body = trim(body);
-        let upper_head = body
-            .chars()
-            .take(8)
-            .collect::<String>()
-            .to_ascii_uppercase();
-        if !upper_head.starts_with("TUX-") {
-            continue;
-        }
         // Split on the first ':' or '='.
-        let sep = body.find([':', '=']);
-        let Some(sep) = sep else {
+        let Some(sep) = body.find([':', '=']) else {
             continue;
         };
         let key = body[..sep].trim().to_ascii_uppercase();
@@ -546,13 +539,22 @@ pub fn service_env(
         .iter()
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
+    // Un-prefixed names. `NOTIFY_SOCKET` is what sd_notify(3) expects, so
+    // systemd-notify-aware daemons work without changes.
+    env.push(("SERVICE_NAME".into(), service.name.clone()));
+    env.push((
+        "NOTIFY_SOCKET".into(),
+        notify_socket.display().to_string(),
+    ));
+    env.push(("LOG_FILE".into(), log_file.display().to_string()));
+    env.push(("PATH".into(), default_path()));
+    // Deprecated aliases for scripts written against 1.x.
     env.push(("TUX_SERVICE_NAME".into(), service.name.clone()));
     env.push((
         "TUX_NOTIFY_SOCKET".into(),
         notify_socket.display().to_string(),
     ));
     env.push(("TUX_LOG_FILE".into(), log_file.display().to_string()));
-    env.push(("PATH".into(), default_path()));
     env
 }
 
@@ -568,31 +570,50 @@ mod tests {
     use std::io::Write;
 
     #[test]
-    fn parses_real_world_directive_spellings() {
-        let a = parse_directives("# TUX-Restart: on-failure\n");
+    fn parses_directive_spellings() {
+        // Plain, un-prefixed form.
+        let a = parse_directives("# Restart: on-failure\n");
         assert_eq!(a, vec![("RESTART".to_string(), "on-failure".to_string())]);
 
-        // The exact line that the old parser silently ignored.
-        let b = parse_directives("#TUX-Restart = Failed\n");
+        // `=` instead of `:`, and values that the old parser rejected.
+        let b = parse_directives("#Restart = Failed\n");
         assert_eq!(b, vec![("RESTART".to_string(), "Failed".to_string())]);
 
-        // Lower case + tabs.
-        let c = parse_directives("#\ttux-type:\tnotify\n");
-        assert_eq!(c, vec![("TYPE".to_string(), "notify".to_string())]);
+        // Any capitalisation + tabs.
+        let c = parse_directives("#\trestart:\tnotify\n");
+        assert_eq!(c, vec![("RESTART".to_string(), "notify".to_string())]);
 
         // A trailing note after the value is documentation, not part of it.
-        let d = parse_directives("# TUX-Type: notify   # wait for READY=1\n");
+        let d = parse_directives("# Type: notify   # wait for READY=1\n");
         assert_eq!(d, vec![("TYPE".to_string(), "notify".to_string())]);
-        let e = parse_directives("# TUX-Restart=on-failure # restart when it dies\n");
+        let e = parse_directives("# Restart=on-failure # restart when it dies\n");
         assert_eq!(e, vec![("RESTART".to_string(), "on-failure".to_string())]);
         // ...but a '#' inside a word is data.
-        let f = parse_directives("# TUX-Environment: PS1=a#b\n");
+        let f = parse_directives("# Environment: PS1=a#b\n");
         assert_eq!(f, vec![("ENVIRONMENT".to_string(), "PS1=a#b".to_string())]);
 
         // Not a comment -> ignored.
-        assert!(parse_directives("echo TUX-Restart: always\n").is_empty());
+        assert!(parse_directives("echo Restart: always\n").is_empty());
         // No separator -> ignored.
-        assert!(parse_directives("# TUX-Restart always\n").is_empty());
+        assert!(parse_directives("# Restart always\n").is_empty());
+    }
+
+    #[test]
+    fn legacy_tux_prefix_still_parses() {
+        // 1.x scripts used `# TUX-Restart: ...`; keep accepting them.
+        let a = parse_directives("# TUX-Restart: on-failure\n");
+        assert_eq!(a, vec![("RESTART".to_string(), "on-failure".to_string())]);
+        let b = parse_directives("#TUX-Restart = Failed\n");
+        assert_eq!(b, vec![("RESTART".to_string(), "Failed".to_string())]);
+        let c = parse_directives("# tux-type: notify\n");
+        assert_eq!(c, vec![("TYPE".to_string(), "notify".to_string())]);
+    }
+
+    #[test]
+    fn unknown_keys_are_ignored_not_diagnosed() {
+        let mut svc = Service::new("20-web", PathBuf::from("/etc/rc.d/20-web"), 0);
+        svc.apply_directives("# Note: this is just a comment\n# 依赖: 08-dbus\n");
+        assert!(svc.warnings.is_empty(), "{:?}", svc.warnings);
     }
 
     #[test]
@@ -663,7 +684,7 @@ mod tests {
         write_service(
             &dir,
             "20-web",
-            "#!/bin/sh\n# TUX-Restart: always\n# TUX-Type: notify\n# TUX-Requires: 08-dbus net\n# TUX-Before: 30-greeter\n# TUX-Environment: FOO=bar BAZ=qux\n# TUX-Args: --verbose\n",
+            "#!/bin/sh\n# Restart: always\n# Type: notify\n# Requires: 08-dbus net\n# Before: 30-greeter\n# Environment: FOO=bar BAZ=qux\n# Args: --verbose\n",
         );
         let paths = Paths {
             services_dir: dir.clone(),

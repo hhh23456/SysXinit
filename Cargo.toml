@@ -1,4 +1,4 @@
-# sysXinit — the TuxLinux init system.
+# sysXinit — a Linux init system (PID 1).
 #
 # The name: sysvinit's "V" is the Roman numeral 5. Ours is X — 10.
 [workspace]
@@ -15,8 +15,8 @@ version = "2.0.0"
 edition = "2021"
 rust-version = "1.75"
 license = "MIT"
-authors = ["TuxLinux"]
-repository = "https://github.com/TuxLinux/sysxinit"
+authors = ["hhh23456"]
+repository = "https://github.com/hhh23456/Sysxinit"
 
 [workspace.dependencies]
 sysXinit-core = { path = "crates/sysXinit-core" }

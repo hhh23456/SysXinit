@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Requires: 20-dbus
+# Restart: on-failure
+# Requires: 20-dbus
 #
 # 对应 power-profiles-daemon.service：Plasma 的电源模式开关（节能/平衡/性能）。
 case "$1" in

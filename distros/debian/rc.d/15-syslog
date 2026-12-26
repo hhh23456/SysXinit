@@ -1,5 +1,5 @@
 #!/bin/sh
-# TUX-Restart: always
+# Restart: always
 #
 # 没有 syslog 守护进程时，glibc 的 syslog() 会退回到 /dev/console：
 #   * 守护进程的日志会把 getty 的登录提示冲得七零八落；

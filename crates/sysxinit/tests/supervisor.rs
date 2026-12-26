@@ -269,7 +269,7 @@ fn staged_mode_keeps_prefix_order_and_parallelises_equal_prefixes() {
     drop(daemon);
 }
 
-/// A failing unit with `TUX-Restart: on-failure` is restarted, and after the
+/// A failing unit with `Restart: on-failure` is restarted, and after the
 /// restart budget is exhausted it is marked `gave-up` (anti-flapping).
 #[test]
 fn restart_on_failure_and_anti_flapping() {
@@ -278,7 +278,7 @@ fn restart_on_failure_and_anti_flapping() {
     sb.add_service(
         "10-flaky",
         &format!(
-            "#!/bin/sh\n# TUX-Restart: on-failure\n# TUX-Max-Restarts: 2\necho run >> '{counter}'\nexit 1\n"
+            "#!/bin/sh\n# Restart: on-failure\n# Max-Restarts: 2\necho run >> '{counter}'\nexit 1\n"
         ),
     );
 
@@ -378,7 +378,7 @@ fn control_socket_commands_work() {
     drop(daemon);
 }
 
-/// `TUX-Type: notify` plus `TUX-Requires` delays a dependent until the
+/// `Type: notify` plus `Requires` delays a dependent until the
 /// dependency reports `READY=1`, even though the dependent sorts earlier.
 #[test]
 fn notify_readiness_orders_dependents() {
@@ -391,14 +391,14 @@ fn notify_readiness_orders_dependents() {
     sb.add_service(
         "20-db",
         &format!(
-            "#!/bin/sh\n# TUX-Type: notify\nsleep 1\necho ready > '{ready_marker}'\n{notify}\necho db-running\nsleep 30\n",
+            "#!/bin/sh\n# Type: notify\nsleep 1\necho ready > '{ready_marker}'\n{notify}\necho db-running\nsleep 30\n",
             notify = notify_command("READY=1")
         ),
     );
     sb.add_service(
         "10-app",
         &format!(
-            "#!/bin/sh\n# TUX-Requires: 20-db\necho started > '{}'\nsleep 30\n",
+            "#!/bin/sh\n# Requires: 20-db\necho started > '{}'\nsleep 30\n",
             sb.marker_str("app")
         ),
     );
@@ -512,7 +512,7 @@ fn daemonising_service_reports_running_and_is_stopped_completely() {
         "10-daemonises",
         &format!(
             "#!/bin/sh\n\
-             # TUX-Restart: always\n\
+             # Restart: always\n\
              case \"$1\" in stop) exit 0;; esac\n\
              sleep 300 &\n\
              echo $! > '{bg}'\n\
@@ -561,7 +561,7 @@ fn daemonising_service_reports_running_and_is_stopped_completely() {
         .expect("procs field missing");
     assert!(procs >= 1, "expected a live process, got: {line}");
 
-    // `TUX-Restart: always` must NOT flap a service that is demonstrably alive.
+    // `Restart: always` must NOT flap a service that is demonstrably alive.
     assert!(
         !line.contains("restarts="),
         "a live daemonised service must not be restarted: {line}"
@@ -607,7 +607,7 @@ fn daemonised_service_is_restarted_when_its_tree_dies() {
         "10-crasher",
         &format!(
             "#!/bin/sh\n\
-             # TUX-Restart: on-failure\n\
+             # Restart: on-failure\n\
              case \"$1\" in stop) exit 0;; esac\n\
              echo run >> '{runs}'\n\
              sleep 1 &\n\
@@ -639,17 +639,17 @@ fn daemonised_service_is_restarted_when_its_tree_dies() {
 }
 
 /// A daemon that escapes the service session (`daemon()`, `setsid`) is invisible
-/// to session tracking; `TUX-Exec:` finds it instead, and the unit settles as
+/// to session tracking; `Exec:` finds it instead, and the unit settles as
 /// "running" rather than flapping to death.
 #[test]
-fn daemon_that_escapes_the_session_is_found_by_tux_exec() {
+fn daemon_that_escapes_the_session_is_found_by_exec_directive() {
     if !Path::new("/usr/bin/setsid").exists() && !Path::new("/bin/setsid").exists() {
         eprintln!("skipping: setsid not available");
         return;
     }
     let sb = Sandbox::new("escaped-daemon");
     // A stand-in for systemd-udevd: a binary that lives outside our session.
-    let daemon = sb.root.join("tux-exec-daemon");
+    let daemon = sb.root.join("sysx-exec-daemon");
     fs::copy("/bin/sleep", &daemon).unwrap();
     let mut perms = fs::metadata(&daemon).unwrap().permissions();
     perms.set_mode(0o755);
@@ -659,8 +659,8 @@ fn daemon_that_escapes_the_session_is_found_by_tux_exec() {
         "00-udev",
         &format!(
             "#!/bin/sh\n\
-             # TUX-Restart: always\n\
-             # TUX-Exec: tux-exec-daemon\n\
+             # Restart: always\n\
+             # Exec: sysx-exec-daemon\n\
              case \"$1\" in stop) exit 0;; esac\n\
              setsid {} 300 &\n\
              exit 0\n",
@@ -688,11 +688,11 @@ fn daemon_that_escapes_the_session_is_found_by_tux_exec() {
     );
     assert!(
         line.contains("tracked-by=exec"),
-        "the TUX-Exec matcher should be the tracking source: {line}"
+        "the Exec matcher should be the tracking source: {line}"
     );
     assert!(
         !line.contains("restarts="),
-        "`TUX-Restart: always` must not flap a live daemon: {line}"
+        "`Restart: always` must not flap a live daemon: {line}"
     );
 
     // Stopping has to reach the escaped daemon too.
@@ -854,13 +854,13 @@ fn notify_helper_available() -> bool {
         .any(|p| Path::new(p).exists())
 }
 
-/// Shell snippet that sends `payload` to `$TUX_NOTIFY_SOCKET`.
+/// Shell snippet that sends `payload` to `$NOTIFY_SOCKET`.
 fn notify_command(payload: &str) -> String {
     if Path::new("/usr/bin/socat").exists() {
-        format!("printf '%s' '{payload}' | socat - UNIX-SENDTO:$TUX_NOTIFY_SOCKET")
+        format!("printf '%s' '{payload}' | socat - UNIX-SENDTO:$NOTIFY_SOCKET")
     } else {
         format!(
-            "python3 -c \"import os,socket;s=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM);s.sendto(b'{payload}',os.environ['TUX_NOTIFY_SOCKET'])\""
+            "python3 -c \"import os,socket;s=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM);s.sendto(b'{payload}',os.environ['NOTIFY_SOCKET'])\""
         )
     }
 }

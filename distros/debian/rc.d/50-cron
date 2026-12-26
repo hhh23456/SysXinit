@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Type: simple
+# Restart: on-failure
+# Type: simple
 case "$1" in
     stop) exit 0 ;;
 esac

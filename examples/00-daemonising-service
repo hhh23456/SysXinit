@@ -1,12 +1,12 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Type: forking
-# TUX-Exec: fake-daemon
+# Restart: on-failure
+# Type: forking
+# Exec: fake-daemon
 #
 # 守护化服务的写法示例（对应 /etc/rc.d/00-udev 那类脚本）：
 #   - 脚本启动守护进程后自己退出；
 #   - init 会发现"脚本退了但进程树还在"，继续把它当作 running；
-#   - TUX-Exec 让 init 在 cgroup 不可用时也能认出这个守护进程。
+#   - Exec 让 init 在 cgroup 不可用时也能认出这个守护进程。
 
 case "$1" in
     stop)

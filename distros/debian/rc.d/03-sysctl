@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Type: oneshot
-# TUX-Start-Timeout: 30s
+# Type: oneshot
+# Start-Timeout: 30s
 #
 # 对应 systemd-sysctl.service：按 sysctl.d(5) 的顺序应用
 # /usr/lib/sysctl.d、/run/sysctl.d、/etc/sysctl.d 和 /etc/sysctl.conf。

@@ -33,7 +33,7 @@ use crate::args::Options;
 use crate::shutdown;
 
 /// How long a daemonising script gets to produce the daemon it started before
-/// its exit is taken as final. Only used for units that declare `TUX-Exec:`.
+/// its exit is taken as final. Only used for units that declare `Exec:`.
 const SETTLE_WINDOW: Duration = Duration::from_millis(1500);
 
 /// What the init should do once every service is stopped.
@@ -114,7 +114,7 @@ struct Unit {
     /// A script that daemonises with `setsid()` leaves nothing behind in its
     /// session, so "the forked pid is gone" is not proof that the service is
     /// dead. While this deadline is in the future the unit is re-checked
-    /// against its `TUX-Exec:` names before the exit is taken as final.
+    /// against its `Exec:` names before the exit is taken as final.
     settle_deadline: Option<Instant>,
     /// When a delayed restart becomes due.
     restart_at: Option<Instant>,
@@ -175,7 +175,7 @@ pub struct Supervisor {
     pid_index: HashMap<libc::pid_t, usize>,
     /// cgroup v2 root, when the kernel and our privileges allow it.
     cgroup: Option<CgroupRoot>,
-    /// Notification sockets for `TUX-Type: notify` units.
+    /// Notification sockets for `Type: notify` units.
     notify: HashMap<usize, UnixDatagram>,
     events: Receiver<Event>,
     /// Set when a shutdown was requested (signal or control command).
@@ -525,7 +525,7 @@ impl Supervisor {
         }
         // Both cgroup and session are empty. The service may have daemonised
         // outside them (glibc `daemon()` calls setsid()), or, like elogind,
-        // moved itself to the root cgroup. `TUX-Exec:` names the daemon, so
+        // moved itself to the root cgroup. `Exec:` names the daemon, so
         // it is the last resort even when the cgroup exists but is empty.
         let matched = self.matching_exec_pids(idx);
         if !matched.is_empty() {
@@ -534,7 +534,7 @@ impl Supervisor {
         (candidates, source)
     }
 
-    /// Pids of live processes that run one of the unit's `TUX-Exec:` names.
+    /// Pids of live processes that run one of the unit's `Exec:` names.
     fn matching_exec_pids(&self, idx: usize) -> Vec<libc::pid_t> {
         let matchers = &self.services[idx].exec_match;
         if matchers.is_empty() {
@@ -703,7 +703,7 @@ impl Supervisor {
     /// The interesting case is a *daemonising* script: it exits immediately
     /// while the service it started keeps running. Treating that as "the
     /// service stopped" is what made `initctl status` useless, and restarting it
-    /// is what made `TUX-Restart: always` flap until it gave up.
+    /// is what made `Restart: always` flap until it gave up.
     fn on_unit_exit(&mut self, idx: usize, status: ExitStatus) {
         let name = self.services[idx].name.clone();
         self.units[idx].pid = None;
@@ -916,7 +916,7 @@ impl Supervisor {
         let mut added = Vec::new();
         for svc in fresh.services {
             // Existing units are re-read too: editing a directive (restart
-            // policy, TUX-Exec, TUX-Daemonise, ...) then `initctl reload` should
+            // policy, Exec, Daemonise, ...) then `initctl reload` should
             // take effect without a reboot. Runtime state is preserved.
             if let Some(pos) = self
                 .services
@@ -1244,9 +1244,9 @@ impl Supervisor {
 
     /// Spawn a service script with explicit arguments (used for `stop` hooks).
     ///
-    /// The hook gets the same `TUX_*` environment as the running service, so a
-    /// script's `stop` branch can use `$TUX_LOG_FILE` etc. exactly like its
-    /// `start` path — otherwise a script that logs to `$TUX_LOG_FILE` would
+    /// The hook gets the same `*` environment as the running service, so a
+    /// script's `stop` branch can use `$LOG_FILE` etc. exactly like its
+    /// `start` path — otherwise a script that logs to `$LOG_FILE` would
     /// suddenly write somewhere else during shutdown.
     fn spawn_hook(&mut self, args: &[String]) -> Option<libc::pid_t> {
         let (path, extra) = args.split_first()?;
@@ -1258,10 +1258,10 @@ impl Supervisor {
         let log_file = self.opts.paths.log_file(&name);
         let notify_socket = self.opts.paths.notify_socket(&name);
         let env = vec![
-            ("TUX_SERVICE_NAME".to_string(), name.clone()),
-            ("TUX_LOG_FILE".to_string(), log_file.display().to_string()),
+            ("SERVICE_NAME".to_string(), name.clone()),
+            ("LOG_FILE".to_string(), log_file.display().to_string()),
             (
-                "TUX_NOTIFY_SOCKET".to_string(),
+                "NOTIFY_SOCKET".to_string(),
                 notify_socket.display().to_string(),
             ),
         ];

@@ -1,9 +1,9 @@
 #!/bin/sh
-# TUX-Restart: always
-# TUX-Exec: systemd-udevd
+# Restart: always
+# Exec: systemd-udevd
 #
 # 对应 systemd-udevd.service。udevd 用 --daemon 自己转到后台（它会 setsid），
-# 所以 init 靠 TUX-Exec 继续认这个守护进程；脚本本身退出 0 不算服务退出。
+# 所以 init 靠 Exec 继续认这个守护进程；脚本本身退出 0 不算服务退出。
 case "$1" in
     stop)
         pkill -x systemd-udevd 2>/dev/null

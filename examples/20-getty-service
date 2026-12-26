@@ -1,8 +1,8 @@
 #!/bin/sh
-# TUX-Restart: always
-# TUX-Type: simple
+# Restart: always
+# Type: simple
 
-# getty/agetty：用户注销后由 init 自动重启（TUX-Restart: always）。
+# getty/agetty：用户注销后由 init 自动重启（Restart: always）。
 TTY=tty1
 BAUD=38400
 TERM=linux

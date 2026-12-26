@@ -1,7 +1,7 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Requires: 20-dbus
-# TUX-Exec: polkitd
+# Restart: on-failure
+# Requires: 20-dbus
+# Exec: polkitd
 #
 # 对应 polkit.service（Type=dbus）。systemd 下由 dbus 按需激活，
 # 这里没有 dbus 守护进程之外的服务管理器，所以直接拉起并常驻。

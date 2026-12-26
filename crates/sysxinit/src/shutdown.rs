@@ -9,7 +9,7 @@
 //! 4. `sync()` and power off / reboot / halt.
 //!
 //! The one behavioural fix: the action is respected. The C++ init called
-//! `reboot(RB_POWER_OFF)` unconditionally, so `tux-shutdown -r` powered the
+//! `reboot(RB_POWER_OFF)` unconditionally, so a "reboot" request powered the
 //! machine *off* instead of rebooting it.
 
 use std::path::Path;
@@ -194,7 +194,7 @@ mod tests {
 
     #[test]
     fn hook_runner_kills_an_overrunning_script() {
-        let script = std::env::temp_dir().join(format!("tux-slow-hook-{}", std::process::id()));
+        let script = std::env::temp_dir().join(format!("sysx-slow-hook-{}", std::process::id()));
         std::fs::write(&script, "#!/bin/sh\nsleep 30\n").unwrap();
         let mut perms = std::fs::metadata(&script).unwrap().permissions();
         use std::os::unix::fs::PermissionsExt;

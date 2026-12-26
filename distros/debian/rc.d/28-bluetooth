@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Requires: 20-dbus
+# Restart: on-failure
+# Requires: 20-dbus
 #
 # 对应 bluetooth.service（ConditionPathIsDirectory=/sys/class/bluetooth）。
 # -n 是 nodetach：bluetoothd 默认会自己 fork，这里必须留在前台。

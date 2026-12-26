@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Type: oneshot
-# TUX-Start-Timeout: 30s
+# Type: oneshot
+# Start-Timeout: 30s
 #
 # 对应 systemd 的 mount/swap 单元。sysxinit 只负责 /dev /proc /sys /run /tmp，
 # 其余按 /etc/fstab 来（这台机器是 /boot/efi + swap）。

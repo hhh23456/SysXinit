@@ -1,10 +1,10 @@
-//! sysXinit — the TuxLinux init system, Rust edition.
+//! sysXinit — a Linux init system (PID 1), Rust edition.
 //!
 //! Behavioural contract (kept from the C++ implementation):
 //!
 //! * services are executable scripts in `/etc/rc.d`, sorted by numeric prefix;
 //! * stdout/stderr go to `/var/log/sysxinit/<service>.log`;
-//! * `TUX-Restart: always|on-failure|never` decides restarts, with the same
+//! * `Restart: always|on-failure|never` decides restarts, with the same
 //!   5-per-60s anti-flapping rule;
 //! * on `SIGTERM` the stop hooks run in reverse, services get `SIGTERM`, then
 //!   `SIGKILL` after the grace period, then the machine goes down.
@@ -32,7 +32,7 @@ use supervisor::{Action, Supervisor};
 
 const BANNER: &str = r#"
  ==============================================================
-   sysXinit — TuxLinux init system (PID 1, Rust)
+   sysXinit — Linux init system (PID 1, Rust)
 
    sysvinit's "V" is the Roman numeral 5. Ours is X: 10.
  ==============================================================

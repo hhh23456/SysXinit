@@ -213,8 +213,8 @@ pub fn spawn(spec: &ChildSpec) -> io::Result<libc::pid_t> {
                 }
             }
 
-            // execve, not execv: the prepared environment (TUX_SERVICE_NAME,
-            // TUX_LOG_FILE, TUX_NOTIFY_SOCKET, per-service TUX-Environment
+            // execve, not execv: the prepared environment (SERVICE_NAME,
+            // LOG_FILE, NOTIFY_SOCKET, per-service Environment
             // overrides) must actually be passed on.
             libc::execve(program.as_ptr(), argv_ptrs.as_ptr(), env_ptrs.as_ptr());
 
@@ -585,7 +585,7 @@ mod tests {
 
     #[test]
     fn spawn_runs_a_script_and_captures_its_output() {
-        let dir = std::env::temp_dir().join(format!("tux-process-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sysx-process-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let script = dir.join("hello");
         fs::write(
@@ -593,7 +593,7 @@ mod tests {
             "#!/bin/sh\n\
              echo hello-from-service\n\
              echo \"arg1=$1\"\n\
-             env | grep -E '^(TUX_TEST|PATH)=' | sort > \"$0.env\"\n\
+             env | grep -E '^(TEST_VAR|PATH)=' | sort > \"$0.env\"\n\
              cat \"$0.env\"\n\
              rm -f \"$0.env\"\n\
              exit 3\n",
@@ -609,7 +609,7 @@ mod tests {
             program: script.clone(),
             args: vec!["--first".into()],
             env: vec![
-                ("TUX_TEST".into(), "yes".into()),
+                ("TEST_VAR".into(), "yes".into()),
                 // Must replace, not duplicate, an inherited variable.
                 ("PATH".into(), "/usr/bin:/bin:/nowhere".into()),
             ],
@@ -628,7 +628,7 @@ mod tests {
         // The child reports its own environment and argv.
         assert!(out.contains("arg1=--first"), "argv not passed: {out}");
         assert!(
-            out.contains("TUX_TEST=yes"),
+            out.contains("TEST_VAR=yes"),
             "env override not passed: {out}"
         );
         assert!(
@@ -648,7 +648,7 @@ mod tests {
     fn services_get_dev_null_as_stdin() {
         // A service that inherits the console as stdin can steal keystrokes
         // from the getty on the same VT.
-        let dir = std::env::temp_dir().join(format!("tux-stdin-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sysx-stdin-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let script = dir.join("stdin-probe");
         fs::write(
@@ -688,7 +688,7 @@ mod tests {
 
     #[test]
     fn exec_failure_is_reported_in_the_log() {
-        let dir = std::env::temp_dir().join(format!("tux-execfail-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sysx-execfail-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let script = dir.join("broken");
         fs::write(&script, "not an executable format\n").unwrap();
@@ -717,7 +717,7 @@ mod tests {
 
     #[test]
     fn argv_scan_is_exact_not_a_substring_match() {
-        let dir = std::env::temp_dir().join(format!("tux-argv-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sysx-argv-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let script = dir.join("10-service");
         fs::write(&script, "#!/bin/sh\nsleep 30\n").unwrap();

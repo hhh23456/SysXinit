@@ -6,8 +6,8 @@
 //! scheduled "as soon as possible":
 //!
 //! * every service is a node;
-//! * `TUX-Requires:` / `TUX-After:` add an edge *dep -> service*;
-//! * `TUX-Before:` adds an edge *service -> other*;
+//! * `Requires:` / `After:` add an edge *dep -> service*;
+//! * `Before:` adds an edge *service -> other*;
 //! * in [`StartMode::Staged`] the numeric filename prefix (`10-foo`) adds a
 //!   barrier edge from every unit of stage *n* to every unit of stage *n+1*,
 //!   which reproduces the classic SysV "same number == parallelisable" rule.
@@ -145,7 +145,7 @@ pub fn plan(services: &[Service], mode: StartMode) -> Plan {
                     if succ[a].contains(&b) {
                         continue;
                     }
-                    // An explicit `TUX-After`/`TUX-Before` that already orders
+                    // An explicit `After`/`Before` that already orders
                     // b before a wins over the filename prefix: the number is a
                     // heuristic, the directive is a statement of fact.
                     if reaches(&succ, b, a) {
@@ -300,7 +300,7 @@ mod tests {
 
     #[test]
     fn explicit_dependencies_override_stage_order() {
-        // 05-early must wait for 90-late because of TUX-After.
+        // 05-early must wait for 90-late because of After.
         let mut services = build(&["05-early", "90-late"]);
         services[0].after.push("90-late".into());
         let p = plan(&services, StartMode::Staged);

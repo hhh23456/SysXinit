@@ -1,7 +1,7 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Requires: 20-dbus
-# TUX-After: 11-udev-trigger
+# Restart: on-failure
+# Requires: 20-dbus
+# After: 11-udev-trigger
 #
 # 对应 NetworkManager.service（Type=dbus 在这里按 simple 处理）。
 case "$1" in

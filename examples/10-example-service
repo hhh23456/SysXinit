@@ -1,13 +1,13 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Start-Timeout: 2s
+# Restart: on-failure
+# Start-Timeout: 2s
 
 # 最简单的守护型服务：每 5 秒写一行日志，收到 TERM 优雅退出。
-# 注意 stdout/stderr 已经被 init 重定向到 /var/log/systemtuxd/<服务名>.log。
+# 注意 stdout/stderr 已经被 init 重定向到 /var/log/sysxinit/<服务名>.log。
 
-logfile="${TUX_LOG_FILE:-/var/log/systemtuxd/example-service.log}"
+logfile="${LOG_FILE:-/var/log/sysxinit/example-service.log}"
 
-echo "[$(date +'%Y-%m-%d %H:%M:%S')] ${TUX_SERVICE_NAME:-example} starting" >> "$logfile"
+echo "[$(date +'%Y-%m-%d %H:%M:%S')] ${SERVICE_NAME:-example} starting" >> "$logfile"
 
 trap 'echo "[$(date +%Y-%m-%d\ %H:%M:%S)] stopping" >> "$logfile"; exit 0' TERM INT
 

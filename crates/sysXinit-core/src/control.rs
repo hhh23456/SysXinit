@@ -172,7 +172,7 @@ pub fn bind_server(path: &Path) -> io::Result<UnixListener> {
         }
     }
     let listener = UnixListener::bind(path)?;
-    // root:root, 0660 — initctl runs as root on a TuxLinux box.
+    // root:root, 0660 — initctl runs as root.
     let c = cstr(path)?;
     unsafe {
         libc::chmod(c.as_ptr(), 0o660);
@@ -291,7 +291,7 @@ mod tests {
 
     #[test]
     fn server_client_round_trip() {
-        let dir = std::env::temp_dir().join(format!("tux-ctl-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sysx-ctl-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let sock = dir.join("control.sock");
         let _ = std::fs::remove_file(&sock);
@@ -317,7 +317,7 @@ mod tests {
 
     #[test]
     fn bind_refuses_to_clobber_a_regular_file() {
-        let dir = std::env::temp_dir().join(format!("tux-ctl-clobber-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sysx-ctl-clobber-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("control.sock");
         std::fs::write(&path, b"not a socket").unwrap();

@@ -1,6 +1,6 @@
 //! Command line for the init binary.
 //!
-//! Every default keeps the behaviour of the C++ `SystemTuxD`; the extra flags
+//! Every default keeps the behaviour of the original C++ implementation; the extra flags
 //! exist so the daemon can be exercised outside PID 1 (integration tests, a
 //! container, a rescue shell) without touching the running system.
 
@@ -24,7 +24,7 @@ pub struct Options {
     pub stop_timeout: Duration,
     /// How long a single `stop` hook may run.
     pub hook_timeout: Duration,
-    /// Force a start timeout for every service (overrides TUX-Start-Timeout).
+    /// Force a start timeout for every service (overrides Start-Timeout).
     pub start_timeout: Option<Duration>,
     pub run_stop_hooks: bool,
     pub control_socket: bool,
@@ -79,7 +79,7 @@ pub enum Parsed {
 }
 
 pub const HELP: &str = "\
-sysXinit — the TuxLinux init system (PID 1)
+sysXinit — a Linux init system (PID 1)
 
 USAGE:
     sysXinit [OPTIONS]
@@ -89,7 +89,7 @@ STARTUP:
                                          serial   : one service at a time, in order
                                          staged   : parallel inside one numeric prefix stage,
                                                     stages run in order (default)
-                                         parallel : everything at once, honouring TUX-Requires/After
+                                         parallel : everything at once, honouring Requires/After
         --serial / --staged / --parallel Shorthand for --mode
     -j, --jobs <N>                       Max services started simultaneously (0 = unlimited)
         --serial-delay <DUR>             Artificial delay between serial starts [default: 0]
@@ -105,7 +105,7 @@ SUPERVISION:
         --cgroup-root <DIR>              cgroup2 root for per-service process tracking
                                          [default: /sys/fs/cgroup]
         --no-cgroup                      Track services by session instead of cgroup
-        --start-timeout <DUR>            Override TUX-Start-Timeout for every service
+        --start-timeout <DUR>            Override Start-Timeout for every service
         --stop-timeout <DUR>             Grace period before SIGKILL [default: 5s]
         --hook-timeout <DUR>             Max runtime of one stop hook [default: 10s]
         --no-stop-hooks                  Skip the `stop` hooks during shutdown

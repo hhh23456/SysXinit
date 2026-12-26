@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Restart: always
-# TUX-Restart-Delay: 200ms
+# Restart: always
+# Restart-Delay: 200ms
 #
 # 对应 qemu-guest-agent.service。移植期它就是我的调试通道：
 # 只要它起来，我就能从宿主机读写这台虚机。

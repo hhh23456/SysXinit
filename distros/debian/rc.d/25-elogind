@@ -1,8 +1,8 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Requires: 20-dbus
-# TUX-After: 11-udev-trigger
-# TUX-Exec: elogind
+# Restart: on-failure
+# Requires: 20-dbus
+# After: 11-udev-trigger
+# Exec: elogind
 #
 # 对应 elogind.service / /etc/init.d/elogind。
 #
@@ -11,7 +11,7 @@
 # pam_elogind 会话注册。systemd-logind 只能在 systemd 作为 PID 1
 # 时运行，这里绝对不要同时启动它。
 #
-# -D 让 elogind 自己 daemonize 并写 /run/elogind.pid；TUX-Exec
+# -D 让 elogind 自己 daemonize 并写 /run/elogind.pid；Exec
 # 让 init 在脚本退出后仍能认出 elogind 守护进程。
 case "$1" in
     stop)

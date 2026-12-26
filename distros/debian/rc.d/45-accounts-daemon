@@ -1,6 +1,6 @@
 #!/bin/sh
-# TUX-Restart: on-failure
-# TUX-Requires: 20-dbus
+# Restart: on-failure
+# Requires: 20-dbus
 #
 # 对应 accounts-daemon.service（graphical.target 拉起的四个之一）。
 # 桌面里的用户账户面板/头像、以及 polkit 的账户查询都靠它。

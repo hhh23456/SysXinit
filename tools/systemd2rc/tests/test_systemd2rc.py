@@ -160,11 +160,11 @@ class TestEndToEnd(unittest.TestCase):
     def test_basic_generation(self):
         files = self.generate()
         foo = [v for k, v in files.items() if k.endswith("-foo")][0]
-        self.assertIn("# TUX-Restart: always", foo)
+        self.assertIn("# Restart: always", foo)
         self.assertIn("exec setpriv --reuid=foo --clear-groups /usr/bin/foo --run", foo)
         self.assertIn("/usr/bin/foo --stop", foo)      # ExecStop 进 stop 分支
         self.assertIn("[ -e /etc/foo.conf ] || exit 0", foo)
-        self.assertIn("# TUX-Requires:", foo)
+        self.assertIn("# Requires:", foo)
 
     def test_dbus_quirk(self):
         files = self.generate()
@@ -180,7 +180,7 @@ class TestEndToEnd(unittest.TestCase):
         dbus = [n for n in names if n.endswith("-dbus")][0]
         foo = [n for n in names if n.endswith("-foo")][0]
         self.assertLess(dbus, foo)
-        self.assertIn(dbus.split("-")[0], files[foo])    # TUX-Requires 指向前者
+        self.assertIn(dbus.split("-")[0], files[foo])    # Requires 指向前者
 
     def test_no_file_without_out(self):
         code, text = run_tool(["--root", self.root, "--dry-run"])
